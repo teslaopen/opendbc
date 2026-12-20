@@ -382,6 +382,7 @@ typedef struct {
 
   bool tesla_longitudinal;
   bool tesla_hw1;
+  bool tesla_stock_aeb_disabled;
 
   bool toyota_secoc;
   bool toyota_alt_brake;

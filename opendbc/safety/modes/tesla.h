@@ -407,8 +407,15 @@ static bool tesla_fwd_hook(int bus_num, int addr) {
         block_msg = true;
       }
 
-      // DAS_control
-      if (safety_setup.tesla_longitudinal && (addr == 0x2b9) && !safety.tesla_stock_aeb) {
+      // DAS_control: blocked while openpilot controls longitudinal, except
+      // that stock AEB is kept by forwarding the camera's frame during an
+      // AEB event. With tesla_stock_aeb_disabled (explicit user opt-in,
+      // default off) the camera frame is blocked during AEB too. The TX
+      // hook is unchanged either way: openpilot may never send an AEB
+      // event, and may not send longitudinal commands while the camera
+      // reports AEB active.
+      if (safety_setup.tesla_longitudinal && (addr == 0x2b9) &&
+          (!safety.tesla_stock_aeb || safety_setup.tesla_stock_aeb_disabled)) {
         block_msg = true;
       }
     }
@@ -446,6 +453,8 @@ static safety_config tesla_init(uint16_t param) {
 #ifdef ALLOW_DEBUG
   const uint16_t TESLA_FLAG_LONGITUDINAL_CONTROL = 1;
   safety_setup.tesla_longitudinal = GET_FLAG(param, TESLA_FLAG_LONGITUDINAL_CONTROL);
+  const uint16_t TESLA_FLAG_STOCK_AEB_DISABLED = 8;
+  safety_setup.tesla_stock_aeb_disabled = GET_FLAG(param, TESLA_FLAG_STOCK_AEB_DISABLED);
 #endif
 
   // we need to assume Autopark/Summon on startup since DI_state is a low freq msg.

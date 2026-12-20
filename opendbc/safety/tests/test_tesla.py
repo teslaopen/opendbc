@@ -559,6 +559,30 @@ class TestTeslaHW1LongitudinalSafety(TestTeslaHW1SafetyBase, TestTeslaLongitudin
   FWD_BLACKLISTED_ADDRS = {2: [MSG_DAS_steeringControl, MSG_DAS_Control]}
 
 
+class TestTeslaHW1LongitudinalAebDisabledSafety(TestTeslaHW1LongitudinalSafety):
+  """User turned stock AEB off: camera DAS_control blocked even in AEB.
+
+  TX rules must not weaken: openpilot still cannot send an AEB event or
+  longitudinal commands while the camera reports AEB active.
+  """
+  SAFETY_PARAM = TeslaSafetyFlags.HW1 | TeslaSafetyFlags.LONG_CONTROL | TeslaSafetyFlags.STOCK_AEB_DISABLED
+
+  def test_stock_aeb_passthrough(self):
+    no_aeb_msg = self._long_control_msg(10, aeb_event=0)
+    no_aeb_msg_cam = self._long_control_msg(10, aeb_event=0, bus=2)
+    aeb_msg_cam = self._long_control_msg(10, aeb_event=1, bus=2)
+
+    # no AEB -> camera blocked, openpilot may TX
+    self.assertEqual(1, self._rx(no_aeb_msg_cam))
+    self.assertEqual(-1, self.safety.safety_fwd_hook(2, no_aeb_msg_cam.addr))
+    self.assertTrue(self._tx(no_aeb_msg))
+
+    # AEB active -> camera still blocked (AEB off), openpilot still may not TX
+    self.assertEqual(1, self._rx(aeb_msg_cam))
+    self.assertEqual(-1, self.safety.safety_fwd_hook(2, aeb_msg_cam.addr))
+    self.assertFalse(self._tx(no_aeb_msg))
+
+
 class TestTeslaIgnition(common.CanIgnitionSafetyTest):
   DBC = TESLA_DBC
   IGNITION_VALUES = range(4)

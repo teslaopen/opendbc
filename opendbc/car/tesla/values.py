@@ -149,6 +149,11 @@ class CarControllerParams:
 class TeslaSafetyFlags(IntFlag):
   LONG_CONTROL = 1
   HW1 = 4
+  # teslaopen: user turned stock AEB off. Panda blocks the camera's
+  # DAS_control even during an AEB event (tesla.h fwd hook). Only honoured
+  # with LONG_CONTROL under ALLOW_DEBUG, like LONG_CONTROL itself, so a
+  # release panda keeps stock AEB forwarding. Default: not set (AEB kept).
+  STOCK_AEB_DISABLED = 8
 
   # deprecated flags
   DAS_STEERING_3_BIT_DEPRECATED = 2
