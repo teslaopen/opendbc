@@ -24,7 +24,7 @@ class CarInterface(CarInterfaceBase):
     ret.steerControlType = structs.CarParams.SteerControlType.angle
 
     if ret.flags & TeslaFlags.HW1:
-      return CarInterface._get_params_hw1(ret, fingerprint, alpha_long, docs)
+      return CarInterface._get_params_hw1(ret, fingerprint, alpha_long, is_release, docs)
 
     # Model X and HW 2.5 vehicles are missing DAS_settings
     if 0x293 not in fingerprint[CANBUS.autopilot_party]:
@@ -56,7 +56,7 @@ class CarInterface(CarInterfaceBase):
     return ret
 
   @staticmethod
-  def _get_params_hw1(ret: structs.CarParams, fingerprint, alpha_long: bool, docs: bool) -> structs.CarParams:
+  def _get_params_hw1(ret: structs.CarParams, fingerprint, alpha_long: bool, is_release: bool, docs: bool) -> structs.CarParams:
     ret.safetyConfigs[0].safetyParam |= TeslaSafetyFlags.HW1.value
 
     # Some HW1 cars don't send SDM1 (0x201), the seatbelt is in RCM_status instead
@@ -67,8 +67,10 @@ class CarInterface(CarInterfaceBase):
     ret.radarUnavailable = BOSCH_RADAR_CAN_ADDR not in fingerprint[1]
 
     # Alpha like the other Teslas. Stock AEB is kept: safety forwards the camera's DAS_control while AEB is active
+    # teslaopen issue 001: a stale AlphaLongitudinalEnabled param must never enable
+    # Speed Control on a release build; the toggle is hidden there, so force it off.
     ret.alphaLongitudinalAvailable = True
-    if alpha_long:
+    if alpha_long and not is_release:
       ret.openpilotLongitudinalControl = True
       ret.safetyConfigs[0].safetyParam |= TeslaSafetyFlags.LONG_CONTROL.value
 

@@ -147,6 +147,10 @@ class TestTeslaHW1(unittest.TestCase):
     # the same track keeps its id, an untracked point is dropped
     rd = radar_frame(0.2, {3: (1, 39.0, 1.5, -2.0, 0)})
     assert [p.trackId for p in rd.points] == [track_id]
+
+    # a tracked point whose A/B halves then mismatch is dropped, not republished stale
+    rd = radar_frame(0.25, {3: (1, 38.0, 1.5, -2.0, 1)})
+    assert len(rd.points) == 0
     rd = radar_frame(0.3, {})
     assert len(rd.points) == 0
 
@@ -160,6 +164,13 @@ class TestTeslaHW1(unittest.TestCase):
       assert CP.openpilotLongitudinalControl == alpha_long
       expected_param = TeslaSafetyFlags.HW1 | (TeslaSafetyFlags.LONG_CONTROL if alpha_long else 0)
       assert CP.safetyConfigs[0].safetyParam == expected_param
+
+  def test_hw1_alpha_longitudinal_release_forced_off(self):
+    # teslaopen issue 001: stale AlphaLongitudinalEnabled must not enable
+    # Speed Control on a release build
+    CP = CarInterface.get_params(CAR.TESLA_MODEL_S_HW1, gen_empty_fingerprint(), [], True, True, False)
+    assert not CP.openpilotLongitudinalControl
+    assert CP.safetyConfigs[0].safetyParam == TeslaSafetyFlags.HW1
 
   def test_hw1_seatbelt_source(self):
     for has_sdm1 in (True, False):

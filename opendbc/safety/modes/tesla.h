@@ -342,6 +342,18 @@ static bool tesla_tx_hook(const CANPacket_t *msg) {
       // Don't allow any steering commands when stock LKAS is active
       violation = true;
     }
+
+    if (violation) {
+      // teslaopen issue 014: steer_angle_cmd_checks_vm() above stores the
+      // commanded angle as the rate-limit baseline, but a frame refused
+      // here (Autopark, invalid steering type, stock LKAS) never reaches
+      // the car. Reset the baseline to the measured angle, mirroring
+      // steer_angle_cmd_common_checks(), so a refused frame cannot move
+      // the window the next accepted frame is checked against.
+      safety.desired_angle_last = safety_clamp_int(safety.angle_meas.values[0],
+                                                   -TESLA_STEERING_LIMITS.max_angle,
+                                                   TESLA_STEERING_LIMITS.max_angle);
+    }
   }
 
   // DAS_control: longitudinal control message

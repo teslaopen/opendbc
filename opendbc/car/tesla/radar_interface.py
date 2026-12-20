@@ -66,8 +66,11 @@ class RadarInterface(RadarInterfaceBase):
       msg_a = rcp.vl[f'RadarPoint{i}_A']
       msg_b = rcp.vl[f'RadarPoint{i}_B']
 
-      # Make sure msg A and B are together
+      # Make sure msg A and B are together. A mismatched pair is stale:
+      # drop any previously tracked point instead of republishing it.
       if msg_a['Index'] != msg_b['Index2']:
+        if i in self.pts:
+          del self.pts[i]
         continue
 
       if not msg_a['Tracked']:
